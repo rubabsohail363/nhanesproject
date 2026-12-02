@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-02T10:46:30.126899Z",
+  "_captured_run_id": "r_61b5a60133e14d8b9ee4d54cde8bf7a9",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "The data set WORK.FINAL has 59 observations and 7 variables.",
+    "NOTE: FORMAT dietf defined (2 ranges).",
+    "NOTE: PROC FORMAT library=WORK"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
