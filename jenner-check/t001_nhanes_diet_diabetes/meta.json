@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_nhanes_diet_diabetes",
+  "source_file": "NHANES Project.sas",
+  "source_blob_sha": "df4632b7a6287a129e5ec0845aa2bab8e4d56bf6",
+  "source_commit": "485c1fcb614a21180019ae15b8a35ad136d188fb",
+  "notes": "Data preparation, formats, FREQ/MEANS/TTEST/chi-square steps of the NHANES diet and diabetes script; the CDC downloads are replaced by 90-row stand-in tables built in autoexec.sas."
+}

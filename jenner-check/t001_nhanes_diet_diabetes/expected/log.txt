@@ -1,0 +1,250 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* Stand-in for the NHANES 2015-16 files the script downloads: 90 deterministic
+4             rows per file, including the missing / 7 / 9 codes the script filters out. */
+5          libname GHB "."; libname DBQ "."; libname DEMO "."; libname PAQ ".";
+NOTE: Library GHB assigned path=..
+NOTE: Library DBQ assigned path=..
+NOTE: Library DEMO assigned path=..
+NOTE: Library PAQ assigned path=..
+6          data GHB.GHB_I;
+7            do SEQN=1 to 90;
+8              LBXGH = 4.8 + mod(SEQN*13,20)/10;
+9              if mod(SEQN,17)=0 then LBXGH=.;
+10             output;
+11           end;
+12         run;
+NOTE: DATA GHB.GHB_I
+
+
+NOTE: The data set GHB.GHB_I has 90 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+13         data DBQ.DBQ_I;
+14           do SEQN=1 to 90;
+15             DBQ700 = 1 + mod(SEQN*3 + floor(SEQN/5),5);
+16             if mod(SEQN,19)=0 then DBQ700=7;
+17             if mod(SEQN,23)=0 then DBQ700=.;
+18             output;
+19           end;
+20         run;
+NOTE: DATA DBQ.DBQ_I
+
+
+NOTE: The data set DBQ.DBQ_I has 90 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+21         data DEMO.DEMO_I;
+22           do SEQN=1 to 90;
+23             RIDAGEYR = 15 + mod(SEQN*7,60);
+24             DMDEDUC2 = 1 + mod(SEQN*5,5);
+25             if mod(SEQN,29)=0 then DMDEDUC2=9;
+26             RIAGENDR = 1 + mod(floor(SEQN/3),2);
+27             output;
+28           end;
+29         run;
+NOTE: DATA DEMO.DEMO_I
+
+
+NOTE: The data set DEMO.DEMO_I has 90 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+30         data PAQ.PAQ_I;
+31           do SEQN=1 to 90;
+32             PAQ665 = 1 + mod(floor(SEQN/2)+SEQN,2);
+33             if mod(SEQN,31)=0 then PAQ665=9;
+34             output;
+35           end;
+36         run;
+NOTE: DATA PAQ.PAQ_I
+
+
+NOTE: The data set PAQ.PAQ_I has 90 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+37
+38         /* Import steps: the proc http / xport downloads are replaced by the stand-in tables from autoexec.sas; the data preparation, formats and descriptive tests below are the original. */
+39
+40         data GHB; set GHB.GHB_I;
+41         if LBXGH ne .;
+42         keep SEQN LBXGH;
+43         run;
+NOTE: DATA WORK.GHB
+
+
+NOTE: There were 90 observations read from the data set GHB.GHB_I.
+NOTE: The data set WORK.GHB has 85 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+44         data DBQ; set DBQ.DBQ_I;
+45         if DBQ700 not in (.,7,9);
+46         keep SEQN DBQ700;
+47         run;
+NOTE: DATA WORK.DBQ
+
+
+NOTE: There were 90 observations read from the data set DBQ.DBQ_I.
+NOTE: The data set WORK.DBQ has 83 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+48         data DEMO; set DEMO.DEMO_I;
+49         if 21 le RIDAGEYR le 65;
+50         if DMDEDUC2 not in (.,7,9);
+51         keep SEQN RIDAGEYR DMDEDUC2 RIAGENDR;
+52         run;
+NOTE: DATA WORK.DEMO
+
+
+NOTE: There were 90 observations read from the data set DEMO.DEMO_I.
+NOTE: The data set WORK.DEMO has 66 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+53         data PAQ; set PAQ.PAQ_I;
+54         if PAQ665 not in (.,7,9);
+55         keep SEQN PAQ665;
+56         run;
+NOTE: DATA WORK.PAQ
+
+
+NOTE: There were 90 observations read from the data set PAQ.PAQ_I.
+NOTE: The data set WORK.PAQ has 88 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+57
+58         * Sorting our data files and merging them in the file "FINAL";
+59
+60         proc sort data = GHB;
+61         by SEQN;
+62         run;
+NOTE: PROC SORT data=WORK.GHB
+
+NOTE: There were 85 observations read from the data set WORK.GHB.
+NOTE: The data set WORK.GHB has 85 observations and 2 variables.
+NOTE: PROC SORT statement used.
+63         proc sort data = DBQ;
+64         by SEQN;
+65         run;
+NOTE: PROC SORT data=WORK.DBQ
+
+NOTE: There were 83 observations read from the data set WORK.DBQ.
+NOTE: The data set WORK.DBQ has 83 observations and 2 variables.
+NOTE: PROC SORT statement used.
+66         proc sort data = DEMO;
+67         by SEQN;
+68         run;
+NOTE: PROC SORT data=WORK.DEMO
+
+NOTE: There were 66 observations read from the data set WORK.DEMO.
+NOTE: The data set WORK.DEMO has 66 observations and 4 variables.
+NOTE: PROC SORT statement used.
+69         proc sort data = PAQ;
+70         by SEQN;
+71         run;
+NOTE: PROC SORT data=WORK.PAQ
+
+NOTE: There were 88 observations read from the data set WORK.PAQ.
+NOTE: The data set WORK.PAQ has 88 observations and 2 variables.
+NOTE: PROC SORT statement used.
+72
+73         data FINAL;
+74         merge demo (in = a)
+75         	PAQ (in = b)
+76         	GHB (in = c)
+77         	DBQ (in = d);
+78         by SEQN;
+79         if a and b and c and d;
+80         run;
+NOTE: DATA WORK.FINAL
+
+
+NOTE: There were 66 observations read from the data set WORK.DEMO.
+NOTE: There were 88 observations read from the data set WORK.PAQ.
+NOTE: There were 85 observations read from the data set WORK.GHB.
+NOTE: There were 83 observations read from the data set WORK.DBQ.
+NOTE: The data set WORK.FINAL has 59 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+81         proc format;
+82         value dbtsf 1 = 'Diabetes' 0 = 'No Diabetes';
+83         value dietf 1 = 'Poor' 0 = 'Not Poor';
+84         value eduf 1 = 'College or above' 0 = 'High school graduate';
+85         value paqf 1 = 'Yes' 2 = 'No';
+86         value sex 1 = 'Male' 2 = 'Female';
+87         run;
+NOTE: PROC FORMAT library=WORK
+
+NOTE: FORMAT dbtsf defined (2 ranges).
+NOTE: FORMAT dietf defined (2 ranges).
+NOTE: FORMAT eduf defined (2 ranges).
+NOTE: FORMAT paqf defined (2 ranges).
+NOTE: FORMAT sex defined (2 ranges).
+88
+89         data FINAL; set FINAL;
+90         if LBXGH >= 6.5 then dbts_status = 1;
+91         else if LBXGH < 6.5 then dbts_status = 0;
+92         if DBQ700 in (4,5) then diet = 1;
+93         else if DBQ700 in (1,2,3) then diet = 0;
+94         if DMDEDUC2 in (1,2,3) then edu = 0;
+95         else if DMDEDUC2 in (4,5) then edu = 1;
+96         format dbts_status dbtsf. diet dietf. edu eduf. PAQ665 paqf. RIAGENDR sex.;
+97         run;
+NOTE: DATA WORK.FINAL
+
+
+NOTE: There were 59 observations read from the data set WORK.FINAL.
+NOTE: The data set WORK.FINAL has 59 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+98         proc sort data = FINAL;
+99         by diet;
+100        run;
+NOTE: PROC SORT data=WORK.FINAL
+
+NOTE: There were 59 observations read from the data set WORK.FINAL.
+NOTE: The data set WORK.FINAL has 59 observations and 10 variables.
+NOTE: PROC SORT statement used.
+101
+102        proc freq data = FINAL;
+103        table diet;
+104        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+105        proc means mean std data = FINAL;
+106        var RIDAGEYR;
+107        by diet;
+108        run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+109        proc ttest data = FINAL;
+110        var  ridageyr;
+111        class diet;
+112        run;
+NOTE: PROC TTEST data=WORK.FINAL
+
+NOTE: ODS plot written: ./ods_output/ttest_summarypanel.svg
+NOTE: ODS plot written: ./ods_output/ttest_qqplot.svg
+NOTE: PROC TTEST ODS Graphics generated.
+NOTE: PROC TTEST statement used.
+113        proc freq data = FINAL;
+114        table dbts_status edu PAQ665 RIAGENDR;
+115        by diet;
+116        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+117        proc freq data = final;
+118        table dbts_status*diet edu*diet PAQ665*diet RIAGENDR*diet /chisq;
+119        run;
+NOTE: PROC FREQ
+NOTE: No statistics are computed for edu * diet because edu has fewer than 2 nonmissing levels.
+NOTE: PROC FREQ statement used.
